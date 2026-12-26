@@ -1,0 +1,27 @@
+# Build directories & CMake artifacts
+build/
+cmake-build-*/
+out/
+.cache/
+
+# Compiled binaries & libraries
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.o
+*.obj
+*.pdb
+
+# Generated/packed assets (rebuilt automatically by font_bit_util)
+assets/fonts/*.fntb
+assets/textures/*.png
+
+# IDE & OS files
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
