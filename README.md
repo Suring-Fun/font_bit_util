@@ -2,7 +2,7 @@
 
 **`font_bit_util`** is a C++20 command-line asset compiler that converts FreeType vector fonts (`.ttf`) into Multi-channel Signed Distance Field (MSDF) texture atlases (`.png`) and compact, zero-copy binary font metadata files (`.fntb`).
 
-Built on top of [msdf-atlas-gen](https://github.com/Chlumsky/msdf-atlas-gen), it is designed to be embedded directly into C++ game engines as a vendored build tool, sharing a single header (`FontBinaryFormat.h`) between the offline asset packer and the runtime renderer.
+Built on top of [msdf-atlas-gen](https://github.com/Chlumsky/msdf-atlas-gen), it is designed to be embedded directly into C++ game engines as a vendored build tool, sharing a single header (`FontBinaryFormat.hpp`) between the offline asset packer and the runtime renderer.
 
 ---
 
@@ -23,7 +23,7 @@ vendor/font_bit_util/
 ├── CMakeLists.txt
 ├── README.md
 ├── include/
-│   └── FontBinaryFormat.h        # Shared binary layout & runtime helpers
+│   └── FontBinaryFormat.hpp      # Shared binary layout & runtime helpers
 ├── src/
 │   └── main.cpp                  # CLI tool implementation
 └── vendor/
@@ -49,7 +49,7 @@ cmake --build build --config Release
 ```cmake
 add_subdirectory(vendored/font_bit_util)
 
-# Expose FontBinaryFormat.h to your engine
+# Expose FontBinaryFormat.hpp to your engine
 target_link_libraries(YourEngine PRIVATE font_bit_format)
 
 # Automatically pack fonts during engine build
@@ -128,7 +128,7 @@ All structures use 1-byte packing (`#pragma pack(push, 1)`), Little-Endian byte 
 +-----------------------------------+
 ```
 
-### C++ Structures (`FontBinaryFormat.h`)
+### C++ Structures (`FontBinaryFormat.hpp`)
 
 ```cpp
 struct FontBinaryHeader {
@@ -165,10 +165,12 @@ struct GlyphRect {
 ## Engine Integration & Rendering
 
 ### 1. Loading & Querying in C++
-Include `FontBinaryFormat.h` and wrap your loaded byte buffer with `FontBinaryView`:
+Include `FontBinaryFormat.hpp` and wrap your loaded byte buffer with `FontBinaryView`:
 
 ```cpp
-#include "FontBinaryFormat.h"
+#include "FontBinaryFormat.hpp"
+
+using namespace WesternRaccoon::FileFormatting;
 
 // Map loaded file bytes (zero allocations)
 FontBinaryView font = FontBinaryView::from_bytes(file_buffer.data(), file_buffer.size());

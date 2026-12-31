@@ -16,6 +16,8 @@
 #include <unordered_set>
 #include <vector>
 
+using namespace WesternRaccoon::FileFormatting;
+
 namespace fs = std::filesystem;
 
 namespace {
