@@ -1,3 +1,9 @@
 [submodule "vendor/msdf-atlas-gen"]
 	path = vendor/msdf-atlas-gen
 	url = https://github.com/Chlumsky/msdf-atlas-gen.git
+[submodule "vendor/CLI11"]
+	path = vendor/CLI11
+	url = https://github.com/CLIUtils/CLI11.git
+[submodule "vendor/wr_cmake_utils"]
+	path = vendor/wr_cmake_utils
+	url = https://github.com/Suring-Fun/wr_cmake_utils.git

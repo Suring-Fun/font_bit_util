@@ -1,6 +1,6 @@
-# `font_bit_util`
+# `wr_font_bit_util`
 
-**`font_bit_util`** is a C++20 command-line asset compiler that converts FreeType vector fonts (`.ttf`) into Multi-channel Signed Distance Field (MSDF) texture atlases (`.png`) and compact, zero-copy binary font metadata files (`.fntb`).
+**`wr_font_bit_util`** is a C++20 command-line asset compiler that converts FreeType vector fonts (`.ttf`) into Multi-channel Signed Distance Field (MSDF) texture atlases (`.png`) and compact, zero-copy binary font metadata files (`.fntb`).
 
 Built on top of [msdf-atlas-gen](https://github.com/Chlumsky/msdf-atlas-gen), it is designed to be embedded directly into C++ game engines as a vendored build tool, sharing a single header (`FontBinaryFormat.hpp`) between the offline asset packer and the runtime renderer.
 
@@ -19,15 +19,24 @@ Built on top of [msdf-atlas-gen](https://github.com/Chlumsky/msdf-atlas-gen), it
 ## Directory Structure
 
 ```text
-vendor/font_bit_util/
+vendor/wr_font_bit_util/
 ├── CMakeLists.txt
+├── LICENSE
 ├── README.md
 ├── include/
-│   └── FontBinaryFormat.hpp      # Shared binary layout & runtime helpers
+│   ├── format_opened/
+│   │   └── Assets/
+│   │       └── FileFormatting/
+│   │           └── FontFormat/
+│   │               └── headers.hpp   # Public binary layout & runtime helpers
+│   └── Tools/
+│       └── font_packer.hpp           # Font packer API & configuration structs
 ├── src/
-│   └── main.cpp                  # CLI tool implementation
+│   ├── font_packer.cpp               # MSDF atlas generation & .fntb serialization
+│   └── main.cpp                      # CLI11 entry point
 └── vendor/
-    └── msdf-atlas-gen/           # Git submodule (with msdfgen & FreeType)
+    ├── CLI11/                        # Git submodule (command-line parser)
+    └── msdf-atlas-gen/               # Git submodule (with msdfgen & FreeType)
 ```
 
 ---
@@ -35,7 +44,7 @@ vendor/font_bit_util/
 ## Setup & Building
 
 ### 1. Cloning with Submodules
-If you are adding `font_bit_util` to a repository, initialize its vendored `msdf-atlas-gen` dependency recursively.
+Initialize the vendored `msdf-atlas-gen` and `CLI11` dependencies recursively when cloning.
 
 ### 2. Standalone Build
 ```bash
@@ -44,25 +53,23 @@ cmake --build build --config Release
 ```
 
 ### 3. Integrating into Your Engine's `CMakeLists.txt`
-`font_bit_util` exposes both the CLI executable target (`font_bit_util`) and a header-only interface library (`font_bit_format`) for your engine:
+`wr_font_bit_util` exposes the CLI executable (`font_bit_util`), a header-only interface library (`font_bit_format`), and the `wr_add_font_export_target` CMake helper for incremental 1-to-1 builds:
 
 ```cmake
-add_subdirectory(vendored/font_bit_util)
+add_subdirectory(vendor/wr_font_bit_util)
 
-# Expose FontBinaryFormat.hpp to your engine
+# Expose Assets/FileFormatting/FontFormat/headers.hpp to your engine
 target_link_libraries(YourEngine PRIVATE font_bit_format)
 
-# Automatically pack fonts during engine build
-add_custom_target(pack_fonts ALL
-    COMMAND $<TARGET_FILE:font_bit_util>
-        -in-dir "${CMAKE_SOURCE_DIR}/assets_raw/fonts"
-        -out-texture-dir "${CMAKE_BINARY_DIR}/assets/textures"
-        -out-font-dir "${CMAKE_BINARY_DIR}/assets/fonts"
-        -atlas-size 512
-    DEPENDS font_bit_util
-    COMMENT "Packing MSDF font atlases..."
+# Incrementally pack modified fonts during engine build
+wr_add_font_export_target(
+    TARGET ExportFonts
+    SCAN_DIRS "${CMAKE_SOURCE_DIR}/assets/fonts"
+    OUT_TEXTURE_DIR "${CMAKE_BINARY_DIR}/textures"
+    OUT_FONT_DIR "${CMAKE_BINARY_DIR}/fonts"
+    ATLAS_SIZE 512
 )
-add_dependencies(YourEngine pack_fonts)
+add_dependencies(YourEngine ExportFonts)
 ```
 
 ---
@@ -70,7 +77,7 @@ add_dependencies(YourEngine pack_fonts)
 ## Usage
 
 ### Input Naming Convention
-`font_bit_util` recursively scans `-in-dir` for `.ttf` files matching the strict naming template:
+`wr_add_font_export_target` recursively scans `SCAN_DIRS` for `.ttf` files matching the naming template:
 
 ```text
 <uuid>_<texture_uuid>_<custom-name>.ttf
@@ -79,31 +86,32 @@ add_dependencies(YourEngine pack_fonts)
 * **`<uuid>`** (`uint32_t`): Unique identifier for the font metadata file (`<uuid>.fntb`).
 * **`<texture_uuid>`** (`uint32_t`): Unique identifier for the generated atlas texture (`<texture_uuid>.png`).
 * **`<custom-name>`**: Human-readable label for developers (ignored during compilation).
+* **Non-Matching Files:** Any non-matching project files inside `SCAN_DIRS` (e.g., notes, license text files, `.sfd` source files) are skipped with a status/warning message instead of failing the build.
 
 **Example:**
-* Input: `assets_raw/fonts/ui/1001_5001_RobotoRegular.ttf`
+* Input: `assets/fonts/ui/1001_5001_RobotoRegular.ttf`
 * Outputs:
   * `<out-font-dir>/1001.fntb`
   * `<out-texture-dir>/5001.png`
 
 *(Note: Output directories are always flat—nested input folder structures are not replicated).*
 
-### Command-Line Arguments
+### Command-Line Arguments (`font_bit_util`)
 
 | Flag | Required | Default | Description |
 | :--- | :---: | :---: | :--- |
-| `-in-dir <path>` | Yes | — | Root directory to scan recursively for `.ttf` fonts. |
-| `-out-texture-dir <path>` | Yes | — | Destination directory for generated `<texture_uuid>.png` files. |
-| `-out-font-dir <path>` | Yes | — | Destination directory for generated `<uuid>.fntb` files. |
-| `-atlas-size <px>` | No | `512` | Width and height (in pixels) of the square atlas (`64`–`8192`). |
+| `-i, --input <path>` | Yes | — | Single input `.ttf` font file path. |
+| `-t, --out-texture-dir <path>` | Yes | — | Destination directory for generated `<texture_uuid>.png`. |
+| `-f, --out-font-dir <path>` | Yes | — | Destination directory for generated `<uuid>.fntb`. |
+| `-s, --atlas-size <px>` | No | `512` | Width and height (in pixels) of the square atlas (`64`–`8192`). |
 
 **Example CLI Invocation:**
 ```bash
 ./font_bit_util \
-  -in-dir ./raw_assets/fonts \
-  -out-texture-dir ./game/assets/textures \
-  -out-font-dir ./game/assets/fonts \
-  -atlas-size 512
+  --input ./assets/fonts/ui/1001_5001_RobotoRegular.ttf \
+  --out-texture-dir ./build/textures \
+  --out-font-dir ./build/fonts \
+  --atlas-size 512
 ```
 
 ---
@@ -168,9 +176,9 @@ struct GlyphRect {
 Include `FontBinaryFormat.hpp` and wrap your loaded byte buffer with `FontBinaryView`:
 
 ```cpp
-#include "FontBinaryFormat.hpp"
+#include "Assets/FileFormatting/FontFormat/headers.hpp"
 
-using namespace WesternRaccoon::FileFormatting;
+using namespace WesternRaccoon::Assets::FileFormatting::FontFormat;
 
 // Map loaded file bytes (zero allocations)
 FontBinaryView font = FontBinaryView::from_bytes(file_buffer.data(), file_buffer.size());

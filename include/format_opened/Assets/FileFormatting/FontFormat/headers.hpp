@@ -11,7 +11,7 @@ static_assert(sizeof(float) == 4, "font_bit_util requires 32-bit IEEE 754 floats
 
 #pragma pack(push, 1)
 
-namespace WesternRaccoon::FileFormatting
+namespace WesternRaccoon::Assets::FileFormatting::FontFormat
 {
     struct AdvanceAdjust
     {
