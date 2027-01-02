@@ -13,9 +13,18 @@ set(MSDF_ATLAS_USE_SKIA OFF CACHE BOOL "" FORCE)
 set(MSDF_ATLAS_NO_ARTERY_FONT ON CACHE BOOL "" FORCE)
 set(MSDF_ATLAS_MSDFGEN_EXTERNAL OFF CACHE BOOL "" FORCE)
 
-add_subdirectory(vendor/msdf-atlas-gen)
-add_subdirectory(vendor/CLI11)
-add_subdirectory(vendor/wr_cmake_utils)
+if(NOT TARGET msdf-atlas-gen::msdf-atlas-gen)
+    add_subdirectory(vendor/msdf-atlas-gen)
+endif()
+
+if(NOT TARGET CLI11::CLI11)
+    add_subdirectory(vendor/CLI11 EXCLUDE_FROM_ALL)
+endif()
+
+if(NOT COMMAND wr_register_asset_uid)
+    add_subdirectory(vendor/wr_cmake_utils EXCLUDE_FROM_ALL)
+endif()
+
 
 # Header-only target so your Engine can #include "FontBinaryFormat.hpp" cleanly
 add_library(wr_font_bit_format INTERFACE)
